@@ -57,13 +57,13 @@ def explain(who, sql, result, waited, both, read, stock):
     if result and result.startswith("FEJL"):
         return f"Deadlock: A og B venter på hinanden. PostgreSQL afbryder {who}."
     if waited and both:
-        return f"{who} venter på {other}, og {other} venter på {who}. Ingen af dem kan komme videre."
+        return f"{who} venter på {other}, og {other} venter på {who}. PostgreSQL griber ind efter ca. 1 sekund."
     if waited:
         return f"{who} må vente, fordi {other} har en rækkelås."
     if sql.startswith("BEGIN"):
         return f"{who} starter en transaktion."
     if sql == "COMMIT":
-        return f"{who} committer. Ændringerne bliver synlige for alle, og låsene slippes."
+        return f"{who} committer. Ændringerne er synlige for alle, og låsene slippes."
     if sql == "ROLLBACK":
         return f"{who} ruller tilbage. Intet fra transaktionen gemmes, og låsene slippes."
     if sql.startswith("INSERT"):
@@ -113,7 +113,7 @@ def to_steps(events, snapshots):
             session.update(status="Committet" if sql == "COMMIT" else "Rullet tilbage", pending={})
             locks = {p: s for p, s in locks.items() if s != who}
         else:
-            if session["status"] == "Venter" or sql.startswith("BEGIN"):
+            if session["status"] == "Fik låsen" or sql.startswith("BEGIN"):
                 session["status"] = "I transaktion"
             if sql.startswith("BEGIN"):
                 session["read"] = None
@@ -130,9 +130,18 @@ def to_steps(events, snapshots):
                 session["pending"][product] = (
                     int(values[1]) if values else int(fixed[1]) if fixed else before - 1)
 
+        # Slippes en lås, får den ventende session den med det samme, også før svaret er vist
+        text = ""
+        for other, wanted in list(waits.items()):
+            if wanted not in locks:
+                locks[wanted] = other
+                del waits[other]
+                sessions[other]["status"] = "Fik låsen"
+                text = f" {other} får låsen."
+
         stock = next((p["stock"] for p in state["products"] if p["id"] == product), None)
         step = {"who": who, "sql": [sql], "result": result, "wait": waiting,
-                "text": explain(who, sql, result, waiting, len(waits) == 2, session["read"], stock),
+                "text": explain(who, sql, result, waiting, len(waits) == 2, session["read"], stock) + text,
                 "state": state,
                 "locks": dict(locks), "waits": dict(waits),
                 "sessions": json.loads(json.dumps(sessions))}

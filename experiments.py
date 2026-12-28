@@ -1,4 +1,4 @@
-"""Seks forsøg med samtidige ordrer i PostgreSQL.
+"""Fem forsøg og to kontrolforsøg med samtidige ordrer i PostgreSQL.
 
 To sessioner, A og B, køres i en fast rækkefølge, så resultatet kan gentages.
 Scriptet kontrollerer hvert resultat og skriver tidslinjerne til results/run.md.
@@ -146,7 +146,7 @@ def exp3_for_update(lab):
     return "ingen, udsolgt"
 
 
-def exp4a_optimistic_last(lab):
+def control_a_optimistic_last(lab):
     a, b = lab.a, lab.b
     read = "SELECT stock, version FROM products WHERE id = 1"
     a.begin(); b.begin()
@@ -162,7 +162,7 @@ def exp4a_optimistic_last(lab):
     return "læs igen, udsolgt"
 
 
-def exp4b_optimistic_retry(lab):
+def exp4_optimistic(lab):
     a, b = lab.a, lab.b
     read = "SELECT stock, version FROM products WHERE id = 1"
     a.begin(); b.begin()
@@ -212,7 +212,7 @@ def exp5_deadlock(lab):
     return "40P01, 1 retry, lykkes"
 
 
-def exp6_fixed_order(lab):
+def control_b_fixed_order(lab):
     a, b = lab.a, lab.b
     a.begin(); b.begin()
     assert a.run(CONDITIONAL, 1)
@@ -229,14 +229,17 @@ def exp6_fixed_order(lab):
 
 
 # titel, funktion, startlager, forventet (ordrer, lager, oversalg, ventetid)
+# EXPERIMENTS vises i demoen. CONTROLS underbygger to påstande og køres kun her.
 EXPERIMENTS = [
     ("1. Læs, og skriv en fast værdi", exp1_unsafe, {1: 1}, (2, {1: 0}, True, False)),
     ("2. Betinget opdatering", exp2_conditional, {1: 1}, (1, {1: 0}, False, True)),
     ("3. SELECT ... FOR UPDATE", exp3_for_update, {1: 1}, (1, {1: 0}, False, True)),
-    ("4a. Optimistisk, sidste vare", exp4a_optimistic_last, {1: 1}, (1, {1: 0}, False, True)),
-    ("4b. Optimistisk, to på lager", exp4b_optimistic_retry, {1: 2}, (2, {1: 0}, False, False)),
+    ("4. Optimistisk versionstjek", exp4_optimistic, {1: 2}, (2, {1: 0}, False, False)),
     ("5. To varer, modsat rækkefølge", exp5_deadlock, {1: 5, 2: 5}, (2, {1: 3, 2: 3}, False, True)),
-    ("6. To varer, fast rækkefølge", exp6_fixed_order, {1: 5, 2: 5}, (2, {1: 3, 2: 3}, False, True)),
+]
+CONTROLS = [
+    ("Kontrol A. Optimistisk, sidste vare", control_a_optimistic_last, {1: 1}, (1, {1: 0}, False, True)),
+    ("Kontrol B. To varer, fast rækkefølge", control_b_fixed_order, {1: 5, 2: 5}, (2, {1: 3, 2: 3}, False, True)),
 ]
 
 
@@ -246,7 +249,7 @@ def main():
     details, failed = [], False
     fmt = lambda stock: " / ".join(map(str, stock.values()))
     yes = lambda value: "Ja" if value else "Nej"
-    for title, func, stock, expected in EXPERIMENTS:
+    for title, func, stock, expected in EXPERIMENTS + CONTROLS:
         lab = Lab(stock)
         try:
             outcome = func(lab)

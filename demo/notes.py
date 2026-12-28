@@ -21,14 +21,7 @@ NOTES = {
                "og så derfor det nye lager.",
         "use": "Flere kontroller, før der skrives",
     },
-    "exp4a_optimistic_last": {
-        "concepts": ["Optimistisk concurrency", "Versionsnummer", "Rækkelås"],
-        "why": "A ændrede versionen, så B's opdatering passede ikke længere. "
-               "En ny læsning viste, at varen var udsolgt.",
-        "use": "Konflikter er sjældne",
-        "version": True,
-    },
-    "exp4b_optimistic_retry": {
+    "exp4_optimistic": {
         "concepts": ["Optimistisk concurrency", "Versionsnummer", "Retry"],
         "why": "0 rækker betød konflikt, ikke udsolgt. B læste igen og købte den sidste vare.",
         "use": "Konflikter er sjældne, og applikationen kan prøve igen",
@@ -38,11 +31,6 @@ NOTES = {
         "concepts": ["Deadlock", "Fejl 40P01", "Retry"],
         "why": "A og B låste varerne i modsat rækkefølge og ventede på hinanden. PostgreSQL afbrød "
                "den ene, som prøvede hele ordren igen.",
-        "use": "Undgå: brug fast rækkefølge",
-    },
-    "exp6_fixed_order": {
-        "concepts": ["Låserækkefølge", "Rækkelås"],
-        "why": "Begge låste vare 1 først. B måtte vente, men A og B kunne ikke komme til at vente på hinanden.",
-        "use": "Altid, når en ordre har flere varer",
+        "use": "Undgå: lås altid varerne i samme rækkefølge",
     },
 }
