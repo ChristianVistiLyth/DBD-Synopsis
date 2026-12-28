@@ -3,6 +3,7 @@
 To sessioner, A og B, køres i en fast rækkefølge, så resultatet kan gentages.
 Scriptet kontrollerer hvert resultat og skriver tidslinjerne til results/run.md.
 """
+import os
 import sys
 import time
 from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
@@ -10,7 +11,8 @@ from pathlib import Path
 
 import psycopg
 
-DSN = "host=127.0.0.1 port=5439 user=shop password=shop dbname=shop connect_timeout=5"
+DSN = (f"host={os.getenv('DB_HOST', '127.0.0.1')} port={os.getenv('DB_PORT', '5439')} "
+       "user=shop password=shop dbname=shop connect_timeout=5")
 ROOT = Path(__file__).parent
 
 CONDITIONAL = "UPDATE products SET stock = stock - 1 WHERE id = %s AND stock > 0 RETURNING stock"

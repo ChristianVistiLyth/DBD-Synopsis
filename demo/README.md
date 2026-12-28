@@ -1,47 +1,63 @@
-# Visuel demo
+# Kør demoen fra VS Code
 
-Kunde A og B står i siderne. Databasen i midten viser det, der er committet. En farvet ramme om en vare viser, hvem der har låst rækken. Brug **Næste**, **Tilbage** eller piletasterne.
+Kræver kun Docker Desktop. Du behøver ikke Python.
 
-## Optagelse
+## Start
 
-Åbn [index.html](index.html) i en browser fra en lokal kopi af repoet. Den afspiller en rigtig kørsel og kræver hverken Docker eller internet.
+- Åbn Docker Desktop, og vent, til den kører.
+- Åbn mappen `DBD-Synopsis` i VS Code.
+- Åbn terminalen: **Terminal > New Terminal**.
+- Kør:
 
-Optag igen, når du har ændret `experiments.py`. Databasen skal køre:
+  ```powershell
+  docker compose up demo
+  ```
 
-```powershell
-python demo/build.py
-```
+- Vent på linjen `Live-demo: http://127.0.0.1:8765`. Første gang tager det lidt længere og kræver internet.
+- Hold Ctrl nede, og klik på linket.
 
-## Live
+## Brug
 
-```powershell
-docker compose up -d --wait
-```
-
-```powershell
-pip install -r requirements.txt
-```
-
-```powershell
-python demo/live.py
-```
-
-Siden åbner på http://127.0.0.1:8765. Hvert nyt trin kører den næste SQL-sætning i PostgreSQL. Når B venter, hænger sessionen i databasen, indtil du klikker A videre.
-
+- Vælg et forsøg øverst.
+- **Næste** eller højre piletast kører næste SQL-sætning i PostgreSQL.
 - **Tilbage** viser kun tidligere trin. Databasen rulles ikke tilbage.
-- Klik på et forsøg for at nulstille tabellerne og starte det forfra.
-- Stop med Ctrl+C.
+- Klik på forsøget igen for at starte det forfra.
 
-Kig selv i databasen undervejs fra et andet vindue:
+## Stop
 
-```powershell
-docker compose exec postgres psql -U shop -c "SELECT * FROM products"
-```
+- Tryk Ctrl+C i terminalen.
+- Ryd op:
 
-```powershell
-docker compose exec postgres psql -U shop -c "SELECT pid, wait_event_type, query FROM pg_stat_activity WHERE wait_event_type = 'Lock'"
-```
+  ```powershell
+  docker compose --profile demo down
+  ```
 
-## Hvad er målt, og hvad er udledt?
+## Hvis noget driller
 
-Lager og ordrer er læst fra PostgreSQL efter hvert trin, og ventetider er bekræftet med `pg_blocking_pids`. Hvem der holder en lås, er udledt af de udførte SQL-sætninger. Alle forsøg i listen `EXPERIMENTS` kommer automatisk med.
+- **Docker svarer ikke:** Docker Desktop er ikke startet.
+- **Port 8765 er optaget:** Demoen kører allerede i en anden terminal.
+- **Uden Docker:** Åbn optagelsen i stedet:
+
+  ```powershell
+  start demo\index.html
+  ```
+
+## Vis, at B venter i databasen
+
+- Åbn en ekstra terminal med **+**, mens B venter, og kør:
+
+  ```powershell
+  docker compose exec postgres psql -U shop -c "SELECT pid, wait_event_type, query FROM pg_stat_activity WHERE wait_event_type = 'Lock'"
+  ```
+
+## Har du ændret forsøgene?
+
+- Lav en ny optagelse. Det kræver Python og `pip install -r requirements.txt`:
+
+  ```powershell
+  docker compose up -d --wait
+  ```
+
+  ```powershell
+  python demo/build.py
+  ```

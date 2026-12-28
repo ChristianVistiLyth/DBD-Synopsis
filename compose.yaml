@@ -11,3 +11,28 @@ services:
       test: ["CMD-SHELL", "pg_isready -U shop -d shop -h 127.0.0.1"]
       interval: 1s
       retries: 30
+
+  demo:
+    profiles: [demo]   # starter kun med: docker compose up demo
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        COPY requirements.txt .
+        RUN pip install --no-cache-dir -r requirements.txt
+    command: python demo/live.py --no-browser
+    working_dir: /app
+    volumes:
+      - .:/app:ro
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      BIND: 0.0.0.0   # kun inde i containeren, porten er lokal
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    ports:
+      - "127.0.0.1:8765:8765"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    stop_signal: SIGINT
