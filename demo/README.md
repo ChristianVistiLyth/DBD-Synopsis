@@ -23,7 +23,7 @@ Kræver kun Docker Desktop. Du behøver ikke Python.
 - **Tilbage** viser kun tidligere trin. Databasen rulles ikke tilbage.
 - Klik på forsøget igen for at starte det forfra.
 - Sidste trin viser årsagen og regnestykket: på lager, solgt og hvem der fik varen.
-- **Sammenligning** viser alle løsninger i én tabel.
+- **Sammenligning** viser alle fem forsøg i én tabel.
 
 ## Stop
 
