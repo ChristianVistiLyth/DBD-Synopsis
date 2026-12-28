@@ -4,6 +4,7 @@ Forsøgene er de samme som i experiments.py. De kører i en baggrundstråd, som
 stopper før hver SQL-sætning og venter på næste klik. Kør: python demo/live.py
 """
 import json
+import os
 import sys
 import threading
 import webbrowser
@@ -149,7 +150,7 @@ class Server(ThreadingHTTPServer):
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     try:
-        server = Server(("127.0.0.1", PORT), Handler)
+        server = Server((os.getenv("BIND", "127.0.0.1"), PORT), Handler)
     except OSError:
         sys.exit(f"Port {PORT} er optaget. Kører live-demoen allerede?")
     print(f"Live-demo: http://127.0.0.1:{PORT}  (stop med Ctrl+C)", flush=True)

@@ -27,7 +27,7 @@ Scriptet nulstiller tabellerne før hvert forsøg og fejler, hvis et resultat af
 ## Vis det visuelt
 
 - **Optagelse:** Åbn [demo/index.html](demo/index.html) fra en lokal kopi. Kræver hverken Docker eller internet.
-- **Live:** Kør `python demo/live.py`. Hvert klik kører den næste SQL-sætning i PostgreSQL.
+- **Live:** Kør `docker compose up demo`, og åbn http://127.0.0.1:8765. Hvert klik kører den næste SQL-sætning i PostgreSQL.
 
 Se [demo/README.md](demo/README.md).
 
