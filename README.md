@@ -24,6 +24,13 @@ python experiments.py
 
 Scriptet nulstiller tabellerne før hvert forsøg og fejler, hvis et resultat afviger fra det forventede. Fjern databasen igen med `docker compose down`.
 
+## Vis det visuelt
+
+- **Optagelse:** Åbn [demo/index.html](demo/index.html) fra en lokal kopi. Kræver hverken Docker eller internet.
+- **Live:** Kør `python demo/live.py`. Hvert klik kører den næste SQL-sætning i PostgreSQL.
+
+Se [demo/README.md](demo/README.md).
+
 ## Resultater
 
 Målt på PostgreSQL 17.11 med Read Committed. Hele tidslinjen for A og B står i [results/run.md](results/run.md).

@@ -5,7 +5,7 @@ Scriptet kontrollerer hvert resultat og skriver tidslinjerne til results/run.md.
 """
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 from pathlib import Path
 
 import psycopg
@@ -186,8 +186,12 @@ def exp5_deadlock(lab):
     lab.expect_wait(a, pending_a)
     pending_b = b.start(CONDITIONAL, 1)
     victims = []
-    # PostgreSQL vælger selv, hvilken transaktion der afbrydes.
-    for s, pending in ((a, pending_a), (b, pending_b)):
+    # PostgreSQL vælger selv, hvilken transaktion der afbrydes. Den afbrudte tages først,
+    # fordi den anden først kan fortsætte bagefter.
+    failed, _ = wait((pending_a, pending_b), timeout=30, return_when=FIRST_EXCEPTION)
+    pairs = [(a, pending_a), (b, pending_b)]
+    pairs.sort(key=lambda pair: not (pair[1] in failed and pair[1].exception()))
+    for s, pending in pairs:
         try:
             assert s.finish(pending)
         except psycopg.errors.DeadlockDetected:
