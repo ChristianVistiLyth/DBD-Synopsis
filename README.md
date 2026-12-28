@@ -1,5 +1,60 @@
 # DBD-Synopsis
 
-Forsøg til synopsis i Databases for Developers: samtidige ordrer og korrekt lager i PostgreSQL.
+Forsøg til synopsis i Databases for Developers.
 
-Se [CONTRIBUTING.md](CONTRIBUTING.md) for arbejdsgangen.
+> Hvordan kan en webshop i PostgreSQL sikre, at samtidige ordrer ikke sælger flere varer, end der er på lager?
+
+To databasesessioner, A og B, køber samtidig. Rækkefølgen er styret, så resultatet kan gentages.
+
+## Kør forsøgene
+
+Kræver Docker og Python 3.10 eller nyere.
+
+```powershell
+docker compose up -d --wait
+```
+
+```powershell
+pip install -r requirements.txt
+```
+
+```powershell
+python experiments.py
+```
+
+Scriptet nulstiller tabellerne før hvert forsøg og fejler, hvis et resultat afviger fra det forventede. Fjern databasen igen med `docker compose down`.
+
+## Resultater
+
+Målt på PostgreSQL 17.11 med Read Committed. Hele tidslinjen for A og B står i [results/run.md](results/run.md).
+
+| Forsøg | Startlager | Ordrer | Slutlager | Oversalg | Ventede på lås | Fejl og retry |
+|---|---|---|---|---|---|---|
+| 1. Læs, og skriv en fast værdi | 1 | 2 | 0 | **Ja** | Nej | ingen |
+| 2. Betinget opdatering | 1 | 1 | 0 | Nej | Ja | ingen, udsolgt |
+| 3. `SELECT ... FOR UPDATE` | 1 | 1 | 0 | Nej | Ja | ingen, udsolgt |
+| 4a. Optimistisk, sidste vare | 1 | 1 | 0 | Nej | Ja | læs igen, udsolgt |
+| 4b. Optimistisk, to på lager | 2 | 2 | 0 | Nej | Nej | 1 retry, lykkes |
+| 5. To varer, modsat rækkefølge | 5 / 5 | 2 | 3 / 3 | Nej | Ja | `40P01`, 1 retry, lykkes |
+| 6. To varer, fast rækkefølge | 5 / 5 | 2 | 3 / 3 | Nej | Ja | ingen |
+
+## Hvad resultaterne viser
+
+- **En transaktion er ikke nok.** I forsøg 1 læser begge lager = 1 og skriver 0. `CHECK (stock >= 0)` opdager intet, fordi 0 er gyldigt.
+- **Alle tre løsninger forhindrer oversalg.** Forskellen er, hvornår B venter, og hvad applikationen skal gøre bagefter.
+- **Optimistisk betyder ikke uden låse.** I 4a venter B stadig, fordi A's `UPDATE` holder en rækkelås.
+- **0 rækker betyder ikke altid udsolgt.** I 4b er versionen ændret, men der er en vare tilbage, så B skal læse igen og prøve igen.
+- **Flere varer kræver fast rækkefølge.** I forsøg 5 afbryder PostgreSQL den ene ordre. Når begge låser varerne efter id, opstår den deadlock ikke.
+
+## Begrænsninger
+
+- To styrede sessioner viser korrekthed, ikke ydelse under stor belastning.
+- »Ventede på lås« viser om, ikke hvor længe. Ventetiden afhænger af, hvornår den anden transaktion slutter.
+- I forsøg 5 vælger PostgreSQL selv, om A eller B afbrydes.
+- Betaling, gentagne requests og distribueret lager er ikke med.
+
+## Filer
+
+- [experiments.py](experiments.py): forsøgene og kontrollen af resultaterne
+- [sql/schema.sql](sql/schema.sql): tabellerne
+- [CONTRIBUTING.md](CONTRIBUTING.md): arbejdsgangen med issues og pull requests
