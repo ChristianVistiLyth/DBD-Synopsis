@@ -18,7 +18,10 @@ Kræver kun Docker Desktop. Du behøver ikke Python.
 
 ## Brug
 
-- Vælg et forsøg øverst.
+- Vælg et forsøg øverst. Diagrammet viser hele forløbet, og kommende trin er grå.
+- Den aktuelle pil lyser op. Hele SQL-sætningen og forklaringen står til højre.
+- Bjælken på databasen viser, hvem der har låst rækken. En rød bjælke viser, at kunden venter.
+- Klik på en kørt pil for at se trinnet igen.
 - **Næste** eller højre piletast kører næste SQL-sætning i PostgreSQL.
 - **Tilbage** viser kun tidligere trin. Databasen rulles ikke tilbage.
 - Klik på forsøget igen for at starte det forfra.

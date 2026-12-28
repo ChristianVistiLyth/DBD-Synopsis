@@ -22,8 +22,9 @@ class Aborted(Exception):
 
 
 class LiveRecorder(Recorder):
-    def __init__(self, lab, gate):
+    def __init__(self, lab, gate, waiting):
         super().__init__(lab)
+        self.waiting = waiting
         self.gate, self.last_sql = gate, ("", "")
 
     def append(self, event):
@@ -35,7 +36,10 @@ class LiveRecorder(Recorder):
             if not same_order:
                 self.gate()
             self.last_sql = event
+        elif text.startswith("-> FEJL"):
+            self.gate(False)  # deadlocken vises først ved næste klik
         super().append(event)
+        self.waiting()
 
 
 class Run:
@@ -46,17 +50,27 @@ class Run:
         self.steps, self.done, self.oversold, self.error = [], False, False, None
         self.aborted, self.go, self.ready = False, threading.Event(), threading.Event()
         self.lab = Lab(stock)
-        self.recorder = LiveRecorder(self.lab, self.gate)
+        self.recorder = LiveRecorder(self.lab, self.gate, self.waiting)
         self.lab.trace = self.lab.a.trace = self.lab.b.trace = self.recorder
         self.thread = threading.Thread(target=self.work, daemon=True)
         self.thread.start()
         self.ready.wait(30)
 
-    def gate(self):
-        """Vis, hvor langt vi er, og vent på næste klik."""
-        if self.recorder:
-            self.steps = to_steps(self.recorder, self.recorder.snapshots + [self.recorder.snapshot()])
+    def show(self):
+        self.steps = to_steps(self.recorder, self.recorder.snapshots + [self.recorder.snapshot()])
         self.ready.set()
+
+    def waiting(self):
+        """Venter begge, så vis det nu og ikke først, når PostgreSQL har afbrudt den ene."""
+        steps = to_steps(self.recorder, self.recorder.snapshots + [self.recorder.snapshot()])
+        if len(steps[-1]["waits"]) == 2:
+            self.steps = steps
+            self.ready.set()
+
+    def gate(self, show=True):
+        """Vis, hvor langt vi er, og vent på næste klik."""
+        if show:
+            self.show()
         self.go.wait()
         self.go.clear()
         if self.aborted:
@@ -113,10 +127,13 @@ class Handler(BaseHTTPRequestHandler):
         page = (HERE / "index.html").read_text(encoding="utf-8")
         start, rest = page.split("const EXPERIMENTS = ", 1)
         end = rest[rest.index("// DATA SLUT"):]
-        # Sammenligningen bruger tallene fra den seneste optagelse
+        # Sammenligningen og de grå, kommende trin kommer fra den seneste optagelse
         recorded = json.loads(rest[:rest.index("// DATA SLUT")].strip().rstrip(";"))
-        summaries = {e["title"]: e["summary"] for e in recorded}
-        data = [{**describe(t, f, s), "summary": summaries.get(t), "oversold": False, "done": False, "steps": []}
+        recorded = {e["title"]: {
+            "summary": e["summary"],
+            "plan": [{k: step[k] for k in ("who", "sql", "wait")} for step in e["steps"]],
+        } for e in recorded}
+        data = [{**describe(t, f, s), **recorded.get(t, {}), "oversold": False, "done": False, "steps": []}
                 for t, f, s, _ in EXPERIMENTS]
         page = f"{start}const EXPERIMENTS = {json.dumps(data)};\n{end}".replace(
             "const LIVE = false;", "const LIVE = true;")
