@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import psycopg
 
-from build import EXPERIMENTS, HERE, Lab, Recorder, to_steps
+from build import EXPERIMENTS, HERE, Lab, Recorder, describe, to_steps
 
 PORT = 8765
 
@@ -113,8 +113,11 @@ class Handler(BaseHTTPRequestHandler):
         page = (HERE / "index.html").read_text(encoding="utf-8")
         start, rest = page.split("const EXPERIMENTS = ", 1)
         end = rest[rest.index("// DATA SLUT"):]
-        data = [{"title": t, "initial": s, "oversold": False, "done": False, "steps": []}
-                for t, _, s, _ in EXPERIMENTS]
+        # Sammenligningen bruger tallene fra den seneste optagelse
+        recorded = json.loads(rest[:rest.index("// DATA SLUT")].strip().rstrip(";"))
+        summaries = {e["title"]: e["summary"] for e in recorded}
+        data = [{**describe(t, f, s), "summary": summaries.get(t), "oversold": False, "done": False, "steps": []}
+                for t, f, s, _ in EXPERIMENTS]
         page = f"{start}const EXPERIMENTS = {json.dumps(data)};\n{end}".replace(
             "const LIVE = false;", "const LIVE = true;")
         self.reply(page.encode(), "text/html")

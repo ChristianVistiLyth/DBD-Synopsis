@@ -11,6 +11,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent))
 from experiments import EXPERIMENTS, Lab  # noqa: E402
+from notes import NOTES  # noqa: E402
 
 
 class Recorder(list):
@@ -43,8 +44,14 @@ def product_in(sql):
     return int(match[1]) if match else None
 
 
-def explain(who, sql, result, waited, both):
-    """Kort dansk forklaring af et trin."""
+def describe(title, func, stock):
+    """Det, siden skal vide om et forsøg, før det kører."""
+    return {"title": title, "initial": stock,
+            "notes": {"concepts": [], "why": "", "use": "", "version": False, **NOTES.get(func.__name__, {})}}
+
+
+def explain(who, sql, result, waited, both, read, stock):
+    """Kort dansk forklaring af et trin. read er sessionens læsning, stock det committede lager."""
     other = "B" if who == "A" else "A"
     empty = result == "0 rækker"
     if result and result.startswith("FEJL"):
@@ -52,7 +59,7 @@ def explain(who, sql, result, waited, both):
     if waited and both:
         return f"{who} venter på {other}, og {other} venter på {who}. Ingen af dem kan komme videre."
     if waited:
-        return f"{who} må vente, fordi {other} har låst rækken."
+        return f"{who} må vente, fordi {other} har en rækkelås."
     if sql.startswith("BEGIN"):
         return f"{who} starter en transaktion."
     if sql == "COMMIT":
@@ -62,11 +69,15 @@ def explain(who, sql, result, waited, both):
     if sql.startswith("INSERT"):
         return f"{who} opretter ordren i samme transaktion."
     if "FOR UPDATE" in sql:
-        return f"{who} låser rækken og læser lageret."
+        return f"{who} låser rækken og læser {read} på lager."
     if sql.startswith("SELECT"):
-        return f"{who} læser lageret uden at låse rækken."
+        return f"{who} læser {read} på lager uden at låse rækken."
+    if empty and "version" in sql:
+        return f"{who} rammer 0 rækker: versionen er ændret, siden {who} læste."
     if empty:
-        return f"{who} rammer 0 rækker: betingelsen i WHERE passer ikke længere."
+        return f"{who} rammer 0 rækker: PostgreSQL vurderer stock > 0 igen, og lageret er nu {stock}."
+    if re.search(r"SET stock = \d", sql) and read != stock:
+        return f"Lost update: {who} skriver ud fra sin gamle læsning ({read}) og overskriver {other}'s ændring."
     return f"{who} ændrer lageret. Kun {who} kan se det, indtil {who} committer."
 
 
@@ -119,8 +130,10 @@ def to_steps(events, snapshots):
                 session["pending"][product] = (
                     int(values[1]) if values else int(fixed[1]) if fixed else before - 1)
 
+        stock = next((p["stock"] for p in state["products"] if p["id"] == product), None)
         step = {"who": who, "sql": [sql], "result": result, "wait": waiting,
-                "text": explain(who, sql, result, waiting, len(waits) == 2), "state": state,
+                "text": explain(who, sql, result, waiting, len(waits) == 2, session["read"], stock),
+                "state": state,
                 "locks": dict(locks), "waits": dict(waits),
                 "sessions": json.loads(json.dumps(sessions))}
         same = previous and previous["who"] == who and (waiting or not previous["wait"])
@@ -142,9 +155,11 @@ def main():
         try:
             recorder = Recorder(lab)
             lab.trace = lab.a.trace = lab.b.trace = recorder
-            func(lab)
+            outcome = func(lab)
             recorder.finish()
-            data.append({"title": title, "initial": stock, "oversold": lab.result()["oversold"],
+            r = lab.result()
+            data.append({**describe(title, func, stock), "oversold": r["oversold"],
+                         "summary": {"oversold": r["oversold"], "waited": r["waited"], "outcome": outcome},
                          "steps": to_steps(recorder, recorder.snapshots)})
         finally:
             lab.close()

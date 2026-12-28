@@ -22,6 +22,8 @@ Kræver kun Docker Desktop. Du behøver ikke Python.
 - **Næste** eller højre piletast kører næste SQL-sætning i PostgreSQL.
 - **Tilbage** viser kun tidligere trin. Databasen rulles ikke tilbage.
 - Klik på forsøget igen for at starte det forfra.
+- Sidste trin viser årsagen og regnestykket: på lager, solgt og hvem der fik varen.
+- **Sammenligning** viser alle løsninger i én tabel.
 
 ## Stop
 
@@ -52,6 +54,7 @@ Kræver kun Docker Desktop. Du behøver ikke Python.
 
 ## Har du ændret forsøgene?
 
+- Ret fagbegreber og forklaringer i `notes.py`.
 - Lav en ny optagelse. Det kræver Python og `pip install -r requirements.txt`:
 
   ```powershell
