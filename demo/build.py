@@ -70,13 +70,13 @@ def explain(who, sql, result, waited, both):
     return f"{who} ændrer lageret. Kun {who} kan se det, indtil {who} committer."
 
 
-def to_steps(recorder):
+def to_steps(events, snapshots):
     """Saml SQL og svar til ét trin, og følg hvem der låser og venter."""
     steps, sessions, locks, waits = [], {}, {}, {}
     for name in "AB":
         sessions[name] = {"status": "Ikke startet", "read": None, "pending": {}}
     asked = {}
-    for (who, text), state in zip(recorder, recorder.snapshots):
+    for (who, text), state in zip(events, snapshots):
         session = sessions[who]
         result = text[3:] if text.startswith("-> ") else None
         waiting = text.startswith("...")
@@ -145,7 +145,7 @@ def main():
             func(lab)
             recorder.finish()
             data.append({"title": title, "initial": stock, "oversold": lab.result()["oversold"],
-                         "steps": to_steps(recorder)})
+                         "steps": to_steps(recorder, recorder.snapshots)})
         finally:
             lab.close()
         print(f"Optaget: {title} ({len(data[-1]['steps'])} trin)")
