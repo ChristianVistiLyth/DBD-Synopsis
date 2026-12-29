@@ -1,4 +1,4 @@
-"""Fem forsøg og to kontrolforsøg med samtidige ordrer i PostgreSQL.
+"""Fire forsøg og tre kontrolforsøg med samtidige ordrer i PostgreSQL.
 
 To sessioner, A og B, køres i en fast rækkefølge, så resultatet kan gentages.
 Scriptet kontrollerer hvert resultat og skriver tidslinjerne til results/run.md.
@@ -146,7 +146,7 @@ def exp3_for_update(lab):
     return "ingen, udsolgt"
 
 
-def control_a_optimistic_last(lab):
+def exp4_optimistic(lab):
     a, b = lab.a, lab.b
     read = "SELECT stock, version FROM products WHERE id = 1"
     a.begin(); b.begin()
@@ -162,7 +162,7 @@ def control_a_optimistic_last(lab):
     return "læs igen, udsolgt"
 
 
-def exp4_optimistic(lab):
+def control_a_two_in_stock(lab):
     a, b = lab.a, lab.b
     read = "SELECT stock, version FROM products WHERE id = 1"
     a.begin(); b.begin()
@@ -179,7 +179,7 @@ def exp4_optimistic(lab):
     return "1 retry, lykkes"
 
 
-def exp5_deadlock(lab):
+def control_b_deadlock(lab):
     a, b = lab.a, lab.b
     a.begin(); b.begin()
     assert a.run(CONDITIONAL, 1)
@@ -212,7 +212,7 @@ def exp5_deadlock(lab):
     return "40P01, 1 retry, lykkes"
 
 
-def control_b_fixed_order(lab):
+def control_c_fixed_order(lab):
     a, b = lab.a, lab.b
     a.begin(); b.begin()
     assert a.run(CONDITIONAL, 1)
@@ -229,17 +229,17 @@ def control_b_fixed_order(lab):
 
 
 # titel, funktion, startlager, forventet (ordrer, lager, oversalg, ventetid)
-# EXPERIMENTS vises i demoen. CONTROLS underbygger to påstande og køres kun her.
+# EXPERIMENTS vises i demoen: to kunder og én vare på lager. CONTROLS køres kun her.
 EXPERIMENTS = [
     ("1. Læs, og skriv en fast værdi", exp1_unsafe, {1: 1}, (2, {1: 0}, True, False)),
     ("2. Betinget opdatering", exp2_conditional, {1: 1}, (1, {1: 0}, False, True)),
     ("3. SELECT ... FOR UPDATE", exp3_for_update, {1: 1}, (1, {1: 0}, False, True)),
-    ("4. Optimistisk versionstjek", exp4_optimistic, {1: 2}, (2, {1: 0}, False, False)),
-    ("5. To varer, modsat rækkefølge", exp5_deadlock, {1: 5, 2: 5}, (2, {1: 3, 2: 3}, False, True)),
+    ("4. Optimistisk versionstjek", exp4_optimistic, {1: 1}, (1, {1: 0}, False, True)),
 ]
 CONTROLS = [
-    ("Kontrol A. Optimistisk, sidste vare", control_a_optimistic_last, {1: 1}, (1, {1: 0}, False, True)),
-    ("Kontrol B. To varer, fast rækkefølge", control_b_fixed_order, {1: 5, 2: 5}, (2, {1: 3, 2: 3}, False, True)),
+    ("Kontrol A. Optimistisk, to på lager", control_a_two_in_stock, {1: 2}, (2, {1: 0}, False, False)),
+    ("Kontrol B. To varer, modsat rækkefølge", control_b_deadlock, {1: 5, 2: 5}, (2, {1: 3, 2: 3}, False, True)),
+    ("Kontrol C. To varer, fast rækkefølge", control_c_fixed_order, {1: 5, 2: 5}, (2, {1: 3, 2: 3}, False, True)),
 ]
 
 
