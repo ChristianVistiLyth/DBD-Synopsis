@@ -22,15 +22,10 @@ NOTES = {
         "use": "Flere kontroller, før der skrives",
     },
     "exp4_optimistic": {
-        "concepts": ["Optimistisk concurrency", "Versionsnummer", "Retry"],
-        "why": "0 rækker betød konflikt, ikke udsolgt. B læste igen og købte den sidste vare.",
-        "use": "Konflikter er sjældne, og applikationen kan prøve igen",
+        "concepts": ["Optimistisk concurrency", "Versionsnummer", "Rækkelås"],
+        "why": "Begge læste version 1. A ændrede den til 2, så B's opdatering ramte 0 rækker. Det betyder "
+               "konflikt, så B læste igen og så, at varen var udsolgt.",
+        "use": "Konflikter er sjældne, og applikationen kan læse igen",
         "version": True,
-    },
-    "exp5_deadlock": {
-        "concepts": ["Deadlock", "Fejl 40P01", "Retry"],
-        "why": "A og B låste varerne i modsat rækkefølge og ventede på hinanden. PostgreSQL afbrød "
-               "den ene, som prøvede hele ordren igen.",
-        "use": "Undgå: lås altid varerne i samme rækkefølge",
     },
 }
