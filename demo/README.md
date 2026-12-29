@@ -18,7 +18,7 @@ Kræver kun Docker Desktop. Du behøver ikke Python.
 
 ## Brug
 
-- Vælg et forsøg øverst. Diagrammet viser hele forløbet, og kommende trin er grå.
+- Start med **Problemet**, og gå videre til de tre løsninger. Diagrammet viser hele forløbet, og kommende trin er grå.
 - Den aktuelle pil lyser op. Hele SQL-sætningen og forklaringen står til højre.
 - Bjælken på databasen viser, hvem der har låst rækken. En rød bjælke viser, at kunden venter.
 - Klik på en kørt pil for at se trinnet igen.
@@ -26,7 +26,7 @@ Kræver kun Docker Desktop. Du behøver ikke Python.
 - **Tilbage** viser kun tidligere trin. Databasen rulles ikke tilbage.
 - Klik på forsøget igen for at starte det forfra.
 - Sidste trin viser årsagen og regnestykket: på lager, solgt og hvem der fik varen.
-- **Sammenligning** viser alle fire forsøg i én tabel.
+- **Trade-offs** viser fordel og pris for hver løsning i én tabel.
 
 ## Stop
 
