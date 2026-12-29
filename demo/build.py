@@ -47,7 +47,7 @@ def product_in(sql):
 def describe(title, func, stock):
     """Det, siden skal vide om et forsøg, før det kører."""
     return {"title": title, "initial": stock,
-            "notes": {"concepts": [], "why": "", "use": "", "version": False, **NOTES.get(func.__name__, {})}}
+            "notes": {"concepts": [], "why": "", "gain": "", "cost": "", "use": "", "version": False, **NOTES.get(func.__name__, {})}}
 
 
 def explain(who, sql, result, waited, both, read, stock):

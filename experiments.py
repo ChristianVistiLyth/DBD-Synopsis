@@ -1,4 +1,4 @@
-"""Fire forsøg og tre kontrolforsøg med samtidige ordrer i PostgreSQL.
+"""Ét problem, tre løsninger og tre kontrolforsøg med samtidige ordrer i PostgreSQL.
 
 To sessioner, A og B, køres i en fast rækkefølge, så resultatet kan gentages.
 Scriptet kontrollerer hvert resultat og skriver tidslinjerne til results/run.md.
@@ -229,12 +229,12 @@ def control_c_fixed_order(lab):
 
 
 # titel, funktion, startlager, forventet (ordrer, lager, oversalg, ventetid)
-# EXPERIMENTS vises i demoen: to kunder og én vare på lager. CONTROLS køres kun her.
+# EXPERIMENTS vises i demoen: problemet og tre løsninger på samme situation, to kunder og én vare. CONTROLS køres kun her.
 EXPERIMENTS = [
-    ("1. Læs, og skriv en fast værdi", exp1_unsafe, {1: 1}, (2, {1: 0}, True, False)),
-    ("2. Betinget opdatering", exp2_conditional, {1: 1}, (1, {1: 0}, False, True)),
-    ("3. SELECT ... FOR UPDATE", exp3_for_update, {1: 1}, (1, {1: 0}, False, True)),
-    ("4. Optimistisk versionstjek", exp4_optimistic, {1: 1}, (1, {1: 0}, False, True)),
+    ("Problemet: læs, og skriv en fast værdi", exp1_unsafe, {1: 1}, (2, {1: 0}, True, False)),
+    ("Løsning 1: betinget opdatering", exp2_conditional, {1: 1}, (1, {1: 0}, False, True)),
+    ("Løsning 2: SELECT ... FOR UPDATE", exp3_for_update, {1: 1}, (1, {1: 0}, False, True)),
+    ("Løsning 3: optimistisk versionstjek", exp4_optimistic, {1: 1}, (1, {1: 0}, False, True)),
 ]
 CONTROLS = [
     ("Kontrol A. Optimistisk, to på lager", control_a_two_in_stock, {1: 2}, (2, {1: 0}, False, False)),

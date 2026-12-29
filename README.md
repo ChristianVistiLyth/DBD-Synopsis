@@ -37,10 +37,10 @@ Målt på PostgreSQL 17.11 med Read Committed. Hele tidslinjen for A og B står 
 
 | Forsøg | Startlager | Ordrer | Slutlager | Oversalg | Ventede på lås | Fejl og retry |
 |---|---|---|---|---|---|---|
-| 1. Læs, og skriv en fast værdi | 1 | 2 | 0 | **Ja** | Nej | ingen |
-| 2. Betinget opdatering | 1 | 1 | 0 | Nej | Ja | ingen, udsolgt |
-| 3. `SELECT ... FOR UPDATE` | 1 | 1 | 0 | Nej | Ja | ingen, udsolgt |
-| 4. Optimistisk versionstjek | 1 | 1 | 0 | Nej | Ja | læs igen, udsolgt |
+| Problemet: læs, og skriv en fast værdi | 1 | 2 | 0 | **Ja** | Nej | ingen |
+| Løsning 1: betinget opdatering | 1 | 1 | 0 | Nej | Ja | ingen, udsolgt |
+| Løsning 2: `SELECT ... FOR UPDATE` | 1 | 1 | 0 | Nej | Ja | ingen, udsolgt |
+| Løsning 3: optimistisk versionstjek | 1 | 1 | 0 | Nej | Ja | læs igen, udsolgt |
 
 Tre kontrolforsøg underbygger konklusionerne. De køres af scriptet, men vises ikke i demoen.
 
@@ -52,9 +52,9 @@ Tre kontrolforsøg underbygger konklusionerne. De køres af scriptet, men vises 
 
 ## Hvad resultaterne viser
 
-- **En transaktion er ikke nok.** I forsøg 1 læser begge lager = 1 og skriver 0. `CHECK (stock >= 0)` opdager intet, fordi 0 er gyldigt.
+- **En transaktion er ikke nok.** I problemforsøget læser begge lager = 1 og skriver 0. `CHECK (stock >= 0)` opdager intet, fordi 0 er gyldigt.
 - **Alle tre løsninger forhindrer oversalg.** Forskellen er, hvornår B venter, og hvad applikationen skal gøre bagefter.
-- **Optimistisk betyder ikke uden låse.** I forsøg 4 venter B stadig, fordi A's `UPDATE` holder en rækkelås.
+- **Optimistisk betyder ikke uden låse.** I løsning 3 venter B stadig, fordi A's `UPDATE` holder en rækkelås.
 - **0 rækker betyder ikke altid udsolgt.** I kontrol A er versionen ændret, men der er en vare tilbage, så B skal læse igen og prøve igen.
 - **Flere varer kræver fast rækkefølge.** I kontrol B afbryder PostgreSQL den ene ordre. Når begge låser varerne efter id, opstår den deadlock ikke (kontrol C).
 

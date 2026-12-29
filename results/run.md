@@ -4,15 +4,15 @@ Skrevet af `experiments.py`. PostgreSQL 17.11.
 
 | Forsøg | Startlager | Ordrer | Slutlager | Oversalg | Ventede på lås | Fejl og retry |
 |---|---|---|---|---|---|---|
-| 1. Læs, og skriv en fast værdi | 1 | 2 | 0 | Ja | Nej | ingen |
-| 2. Betinget opdatering | 1 | 1 | 0 | Nej | Ja | ingen, udsolgt |
-| 3. SELECT ... FOR UPDATE | 1 | 1 | 0 | Nej | Ja | ingen, udsolgt |
-| 4. Optimistisk versionstjek | 1 | 1 | 0 | Nej | Ja | læs igen, udsolgt |
+| Problemet: læs, og skriv en fast værdi | 1 | 2 | 0 | Ja | Nej | ingen |
+| Løsning 1: betinget opdatering | 1 | 1 | 0 | Nej | Ja | ingen, udsolgt |
+| Løsning 2: SELECT ... FOR UPDATE | 1 | 1 | 0 | Nej | Ja | ingen, udsolgt |
+| Løsning 3: optimistisk versionstjek | 1 | 1 | 0 | Nej | Ja | læs igen, udsolgt |
 | Kontrol A. Optimistisk, to på lager | 2 | 2 | 0 | Nej | Nej | 1 retry, lykkes |
 | Kontrol B. To varer, modsat rækkefølge | 5 / 5 | 2 | 3 / 3 | Nej | Ja | 40P01, 1 retry, lykkes |
 | Kontrol C. To varer, fast rækkefølge | 5 / 5 | 2 | 3 / 3 | Nej | Ja | ingen |
 
-## 1. Læs, og skriv en fast værdi
+## Problemet: læs, og skriv en fast værdi
 
 ```text
 A  BEGIN ISOLATION LEVEL READ COMMITTED
@@ -33,7 +33,7 @@ B  INSERT INTO order_lines VALUES (2, 1, 1)
 B  COMMIT
 ```
 
-## 2. Betinget opdatering
+## Løsning 1: betinget opdatering
 
 ```text
 A  BEGIN ISOLATION LEVEL READ COMMITTED
@@ -50,7 +50,7 @@ B  -> 0 rækker
 B  ROLLBACK
 ```
 
-## 3. SELECT ... FOR UPDATE
+## Løsning 2: SELECT ... FOR UPDATE
 
 ```text
 A  BEGIN ISOLATION LEVEL READ COMMITTED
@@ -68,7 +68,7 @@ B  -> [(0,)]
 B  ROLLBACK
 ```
 
-## 4. Optimistisk versionstjek
+## Løsning 3: optimistisk versionstjek
 
 ```text
 A  BEGIN ISOLATION LEVEL READ COMMITTED
